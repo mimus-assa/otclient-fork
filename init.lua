@@ -63,37 +63,22 @@ if ENABLE_SERVERS then
     --
     Servers_init = {
 
-        -- Local login server
+        -- SlenderAAC login server (HTTP, protocolo 15.11)
         ---
-        -- Configuration for local login server.
+        -- Configuration for SlenderAAC login endpoint.
         -- @class table
-        -- @name local_login
-        -- @field port Port used for HTTP connection
-        -- @field protocol Protocol identifier used by the application
-        -- @field httpLogin Enables HTTP-based login on the server
-        -- @field useAuthenticator Enables additional authentication layer
+        -- @name slenderaac_local
+        -- @field port HTTP port of the SlenderAAC login service
+        -- @field protocol Protocol identifier (1511 = Tibia 15.11)
+        -- @field httpLogin Enables HTTP-based login
+        -- @field useAuthenticator Disables additional authenticator layer
         --
-        ["http://127.0.0.1/login.php"] = {
-            port = 80,
+        ["http://localhost:3000/api/login"] = {
+            port = 3000,
             protocol = 1511,
             httpLogin = true,
             useAuthenticator = false
         },
-
-        -- External server
-        ---
-        -- Configuration for external server ip.net.
-        -- @class table
-        -- @name ip_net
-        -- @field port TCP port used for connection
-        -- @field protocol Protocol identifier used by the server
-        -- @field httpLogin Indicates if the server allows HTTP login
-        --
-        ["ip.net"] = {
-            port = 7171,
-            protocol = 860,
-            httpLogin = false
-        }
     }
 end
 
