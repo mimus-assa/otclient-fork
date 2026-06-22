@@ -73,8 +73,8 @@ if ENABLE_SERVERS then
         -- @field httpLogin Enables HTTP-based login
         -- @field useAuthenticator Disables additional authenticator layer
         --
-        ["http://localhost:3000/api/login"] = {
-            port = 3000,
+        ["http://tibiarlglobal.lat/api/login"] = {
+            port = 80,
             protocol = 1511,
             httpLogin = true,
             useAuthenticator = false
