@@ -7,7 +7,7 @@ if(APPLE)
 	set(CMAKE_CXX_STANDARD 11)
 endif(APPLE)
 
-find_package(Protobuf REQUIRED)
+find_package(protobuf CONFIG REQUIRED)
 find_package(Threads)
 
 set(OTCLIENT_PROTOC_EXECUTABLE)
