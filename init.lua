@@ -76,7 +76,7 @@ if ENABLE_SERVERS then
         ["https://tibiarlglobal.lat/api/login"] = {
             port = 443,
             protocol = 1511,
-            httpLogin = true,
+            httpLogin = false,
             useAuthenticator = false
         },
     }
