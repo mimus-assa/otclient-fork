@@ -79,11 +79,15 @@ vcpkg_replace_string("${CURRENT_PACKAGES_DIR}/share/${PORT}/protobuf-config.cmak
     "if(1)"
 )
 
-# Patch config-version.cmake so that an empty VERSION request (injected by some
-# vcpkg toolchain versions, e.g. VS Insiders) is treated as "any version is ok".
+# Patch config-version.cmake: the CMAKE_SIZEOF_VOID_P check is unconditional and
+# sets PACKAGE_VERSION_UNSUITABLE=TRUE when the cmake session's pointer size differs
+# from the one baked at install time (e.g. VS Insiders + Ninja without vcvarsall x64
+# initializes cmake in 32-bit mode while protobuf was installed for 64-bit).
+# CMake then reports "not compatible with requested version ''" even though no version
+# was requested. Guard the check so it only runs when a version was explicitly requested.
 vcpkg_replace_string("${CURRENT_PACKAGES_DIR}/share/${PORT}/protobuf-config-version.cmake"
-    "if(PACKAGE_FIND_VERSION) #Only perform version checks if one is given"
-    "if(PACKAGE_FIND_VERSION AND NOT PACKAGE_FIND_VERSION STREQUAL \"\") #Only perform version checks if one is given"
+    "if(CMAKE_SIZEOF_VOID_P AND \"@CMAKE_SIZEOF_VOID_P@\")"
+    "if(PACKAGE_FIND_VERSION AND CMAKE_SIZEOF_VOID_P AND \"@CMAKE_SIZEOF_VOID_P@\")"
     IGNORE_UNCHANGED
 )
 if(NOT protobuf_BUILD_LIBPROTOC)
