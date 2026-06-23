@@ -31,6 +31,7 @@
         "VCPKG_TARGET_TRIPLET": "x64-windows-static-release",
         "VCPKG_HOST_TRIPLET": "x64-windows",
         "VCPKG_OVERLAY_TRIPLETS": "${sourceDir}/cmake/triplets",
+        "VCPKG_OVERLAY_PORTS": "${sourceDir}/browser/overlay-ports",
         "VCPKG_INSTALLED_DIR": "${sourceDir}/vcpkg_installed/windows-release",
         "VCPKG_BUILD_TYPE": "release",
         "VCPKG_PLATFORM_TOOLSET": "v145",
