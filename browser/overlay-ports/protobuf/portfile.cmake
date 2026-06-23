@@ -78,6 +78,14 @@ vcpkg_replace_string("${CURRENT_PACKAGES_DIR}/share/${PORT}/protobuf-config.cmak
     "if(protobuf_MODULE_COMPATIBLE)"
     "if(1)"
 )
+
+# Patch config-version.cmake so that an empty VERSION request (injected by some
+# vcpkg toolchain versions, e.g. VS Insiders) is treated as "any version is ok".
+vcpkg_replace_string("${CURRENT_PACKAGES_DIR}/share/${PORT}/protobuf-config-version.cmake"
+    "if(PACKAGE_FIND_VERSION) #Only perform version checks if one is given"
+    "if(PACKAGE_FIND_VERSION AND NOT PACKAGE_FIND_VERSION STREQUAL \"\") #Only perform version checks if one is given"
+    IGNORE_UNCHANGED
+)
 if(NOT protobuf_BUILD_LIBPROTOC)
     vcpkg_replace_string("${CURRENT_PACKAGES_DIR}/share/${PORT}/protobuf-module.cmake"
         "_protobuf_find_libraries(Protobuf_PROTOC protoc)"
