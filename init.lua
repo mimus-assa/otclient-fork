@@ -63,7 +63,7 @@ if ENABLE_SERVERS then
     --
     Servers_init = {
 
-        -- SlenderAAC login server (HTTP, protocolo 15.11)
+        -- SlenderAAC login server (HTTPS, protocolo 15.11)
         ---
         -- Configuration for SlenderAAC login endpoint.
         -- @class table
@@ -73,8 +73,8 @@ if ENABLE_SERVERS then
         -- @field httpLogin Enables HTTP-based login
         -- @field useAuthenticator Disables additional authenticator layer
         --
-        ["http://tibiarlglobal.lat/api/login"] = {
-            port = 80,
+        ["https://tibiarlglobal.lat/api/login"] = {
+            port = 443,
             protocol = 1511,
             httpLogin = true,
             useAuthenticator = false
