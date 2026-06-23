@@ -7,6 +7,33 @@ if(APPLE)
 	set(CMAKE_CXX_STANDARD 11)
 endif(APPLE)
 
+# Patch protobuf-config-version.cmake before find_package runs.
+# Root cause: the file has an unconditional CMAKE_SIZEOF_VOID_P check that sets
+# PACKAGE_VERSION_UNSUITABLE=TRUE when cmake is initialized without vcvarsall x64
+# (e.g. VS Insiders + Ninja auto-detecting 32-bit host), even though no version
+# was requested. Guard it so the check only runs when a version is explicitly given.
+set(_pb_ver_cmake
+    "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/share/protobuf/protobuf-config-version.cmake")
+if(EXISTS "${_pb_ver_cmake}")
+    file(READ "${_pb_ver_cmake}" _pb_ver_content)
+    string(FIND "${_pb_ver_content}" "if(PACKAGE_FIND_VERSION AND CMAKE_SIZEOF_VOID_P" _pb_already_patched)
+    if(_pb_already_patched EQUAL -1)
+        string(REPLACE
+            "if(CMAKE_SIZEOF_VOID_P AND \"@CMAKE_SIZEOF_VOID_P@\")"
+            "if(PACKAGE_FIND_VERSION AND CMAKE_SIZEOF_VOID_P AND \"@CMAKE_SIZEOF_VOID_P@\")"
+            _pb_ver_content "${_pb_ver_content}")
+        string(REPLACE
+            "if(CMAKE_SIZEOF_VOID_P AND \"8\")"
+            "if(PACKAGE_FIND_VERSION AND CMAKE_SIZEOF_VOID_P AND \"8\")"
+            _pb_ver_content "${_pb_ver_content}")
+        file(WRITE "${_pb_ver_cmake}" "${_pb_ver_content}")
+        message(STATUS "Patched protobuf-config-version.cmake (CMAKE_SIZEOF_VOID_P guard)")
+    endif()
+    unset(_pb_ver_content)
+endif()
+unset(_pb_ver_cmake)
+unset(_pb_already_patched)
+
 find_package(protobuf CONFIG REQUIRED)
 find_package(Threads)
 
