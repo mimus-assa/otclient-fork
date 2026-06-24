@@ -163,7 +163,7 @@ Si funciona desde esa carpeta limpia (no desde `build\`), el paquete está listo
 | El exe abre pero sprites vacíos / todo `?` | Faltan los assets. La descarga automática los descargará al primer inicio. Si se cortó a mitad, borra `data\things\1511\*` y reabre el cliente. |
 | "Falta una DLL" al ejecutar | Copia las `.dll` de `build\windows-release\bin\` junto al exe. El script ya las copia. |
 | SmartScreen "Windows protegió tu PC" | El exe no está firmado. "Más información → Ejecutar de todas formas". |
-| **Rendering glitcheado / pantalla negra en VirtualBox** | Mesa SVGA3D (driver virtual de VirtualBox) reporta `GL_MAX_RENDERBUFFER_SIZE = 8192` pero no puede crear un FBO de ese tamaño por VRAM insuficiente. **En hardware real (GPU integrada o dedicada) funciona correctamente.** Si debes usar VirtualBox: Configuración → Pantalla → Memoria de Video mínimo 128 MB + habilitar Aceleración 3D + controlador VMSVGA + instalar Guest Additions. |
+| **Rendering glitcheado / pantalla negra (solo en VirtualBox)** | Mesa SVGA3D (driver virtual de VirtualBox) no tiene suficiente VRAM para los FBOs que usa el atlas. **No es un bug del cliente — en Windows nativo (GPU integrada o dedicada) funciona correctamente.** Si necesitas probar en VirtualBox: Configuración → Pantalla → Memoria de Video mínimo 128 MB + habilitar Aceleración 3D + controlador VMSVGA + instalar Guest Additions. |
 | vcpkg falla con rutas raras | Rutas con espacios. Mantén `C:\otclient` y `C:\vcpkg` sin espacios. |
 
 ---
