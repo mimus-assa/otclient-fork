@@ -43,11 +43,16 @@ void DrawPoolManager::init(const uint16_t spriteSize)
     auto mapAtlasSize = g_configs.getPublicConfig().graphics.mapAtlasSize;
     auto foregroundAtlasSize = g_configs.getPublicConfig().graphics.foregroundAtlasSize;
 
+    // Cap atlas at the smaller of GL_MAX_TEXTURE_SIZE and GL_MAX_RENDERBUFFER_SIZE.
+    // Some drivers (e.g. Mesa SVGA3D) report a higher MAX_TEXTURE_SIZE than they
+    // can actually use as an FBO render target, causing GL_FRAMEBUFFER_INCOMPLETE_ATTACHMENT.
+    const int maxFboSize = std::min(g_graphics.getMaxTextureSize(), g_graphics.getMaxRenderBufferSize());
+
     if (mapAtlasSize == 0)
-        mapAtlasSize = g_graphics.getMaxTextureSize();
+        mapAtlasSize = maxFboSize;
 
     if (foregroundAtlasSize == 0)
-        foregroundAtlasSize = g_graphics.getMaxTextureSize();
+        foregroundAtlasSize = maxFboSize;
 
     auto atlasMap = mapAtlasSize > 0 ? std::make_shared<TextureAtlas>(Fw::TextureAtlasType::MAP, mapAtlasSize) : nullptr;
     auto atlasForeground = foregroundAtlasSize > 0 ? std::make_shared<TextureAtlas>(Fw::TextureAtlasType::FOREGROUND, foregroundAtlasSize, true) : nullptr;

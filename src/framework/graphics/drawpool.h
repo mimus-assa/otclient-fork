@@ -92,7 +92,7 @@ public:
     bool isType(const DrawPoolType type) const { return m_type == type; }
 
     bool isValid() const { return !m_framebuffer || m_framebuffer->isValid(); }
-    bool hasFrameBuffer() const { return m_framebuffer != nullptr; }
+    bool hasFrameBuffer() const { return m_framebuffer != nullptr && m_framebuffer->isFboOk(); }
     FrameBufferPtr getFrameBuffer() const { return m_framebuffer; }
 
     bool canRepaint();

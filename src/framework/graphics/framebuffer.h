@@ -43,6 +43,7 @@ public:
 
     bool resize(const Size& size);
     bool isValid() const { return m_texture != nullptr; }
+    bool isFboOk() const { return m_fboOk; }
     bool canDraw() const;
     bool isAutoClear() const { return m_autoClear; }
     void setAutoClear(bool v) { m_autoClear = v; }
@@ -88,6 +89,7 @@ private:
     bool m_disableBlend{ false };
     bool m_isScene{ false };
     bool m_autoClear{ true };
+    bool m_fboOk{ false };
 
     Rect m_dest;
     Rect m_src;

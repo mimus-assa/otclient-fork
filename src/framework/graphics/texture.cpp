@@ -257,11 +257,11 @@ void Texture::setupPixels(const int level, const Size& size, const uint8_t* pixe
     switch (channels) {
         case 4:
             format = GL_RGBA;
-            internalFormat = GL_RGBA;
+            internalFormat = GL_RGBA8;
             break;
         case 3:
             format = GL_RGB;
-            internalFormat = GL_RGB;
+            internalFormat = GL_RGB8;
             break;
         case 2:
             format = GL_LUMINANCE_ALPHA;

@@ -71,11 +71,16 @@ void Graphics::init()
     // blending is always enabled
     glEnable(GL_BLEND);
 
-    // determine max texture size
+    // determine max texture size and max render buffer size (may differ on some drivers)
     int maxTextureSize = 0;
     glGetIntegerv(GL_MAX_TEXTURE_SIZE, &maxTextureSize);
     if (m_maxTextureSize == -1 || m_maxTextureSize > maxTextureSize)
         m_maxTextureSize = maxTextureSize;
+
+    int maxRenderBufferSize = 0;
+    glGetIntegerv(GL_MAX_RENDERBUFFER_SIZE, &maxRenderBufferSize);
+    m_maxRenderBufferSize = (maxRenderBufferSize > 0) ? maxRenderBufferSize : m_maxTextureSize;
+    g_logger.info("GL max texture={} max renderbuffer={}", m_maxTextureSize, m_maxRenderBufferSize);
 
     m_alphaBits = 0;
     glGetIntegerv(GL_ALPHA_BITS, &m_alphaBits);

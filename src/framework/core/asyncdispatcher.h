@@ -29,4 +29,5 @@
 
 using AsyncDispatcher = decltype(BS::thread_pool{ std::size_t{} });
 
+uint8_t getThreadCount();
 extern std::unique_ptr<AsyncDispatcher> g_asyncDispatcher;

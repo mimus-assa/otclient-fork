@@ -21,6 +21,7 @@
  */
 
 #include "client/client.h"
+#include "framework/core/asyncdispatcher.h"
 #include "client/gameconfig.h"
 #include "framework/core/graphicalapplication.h"
 #include "framework/core/resourcemanager.h"
@@ -99,6 +100,10 @@ std::string buildStartupTimestamp()
 
 int main(const int argc, const char* argv[])
 {
+    // Initialize thread pool here (not as static initializer — crashes on Windows before CRT is ready)
+    if (!g_asyncDispatcher)
+        g_asyncDispatcher = std::make_unique<AsyncDispatcher>(getThreadCount());
+
     std::vector<std::string> args(argv, argv + argc);
     g_logger.info("Application started at {}", buildStartupTimestamp());
 
@@ -138,7 +143,7 @@ int main(const int argc, const char* argv[])
     ALOGD("main: discovering work dir...");
     if (!g_resources.discoverWorkDir("init.lua"))
         g_logger.fatal("Unable to find work directory, the application cannot be initialized.");
-    ALOGD("main: work dir found: %s", g_resources.getWorkDir().c_str());
+ALOGD("main: work dir found: %s", g_resources.getWorkDir().c_str());
 
     if (shouldShowHelp(args)) {
         printHelp(args[0]);

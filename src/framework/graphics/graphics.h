@@ -36,6 +36,7 @@ public:
     void resize(const Size& size);
 
     int getMaxTextureSize() const { return m_maxTextureSize; }
+    int getMaxRenderBufferSize() const { return m_maxRenderBufferSize; }
     const Size& getViewportSize() { return m_viewportSize; }
 
     std::string getVendor() { return m_vendor; }
@@ -54,6 +55,7 @@ private:
     std::string m_extensions;
 
     int m_maxTextureSize{ -1 };
+    int m_maxRenderBufferSize{ -1 };
     int m_alphaBits{ 0 };
 
     Size m_viewportSize;

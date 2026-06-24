@@ -69,8 +69,12 @@ bool FrameBuffer::resize(const Size& size)
     glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, m_texture->getId(), 0);
 
     const GLenum status = glCheckFramebufferStatus(GL_FRAMEBUFFER);
-    if (status != GL_FRAMEBUFFER_COMPLETE)
-        g_logger.warning("Unable to setup framebuffer object");
+    m_fboOk = (status == GL_FRAMEBUFFER_COMPLETE);
+    if (!m_fboOk) {
+        const int w = m_texture ? m_texture->getSize().width() : 0;
+        const int h = m_texture ? m_texture->getSize().height() : 0;
+        g_logger.warning("FBO incomplete (status=0x{:X} size={}x{}) — fallback direct render", status, w, h);
+    }
 
     internalRelease();
 
