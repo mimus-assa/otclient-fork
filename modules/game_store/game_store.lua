@@ -28,7 +28,9 @@ GameStore = {}
 -- == Enums ==--
 GameStore.website = {
     WEBSITE_GETCOINS = "https://github.com/mehah/otclient",
-    --IMAGES_URL =  "http://localhost/images/store/" --./game_store --https://docs.opentibiabr.com/opentibiabr/downloads/website-applications/applications#store-for-client-13-1
+    -- Iconos del store servidos por HTTP. El cliente pide IMAGES_URL .. "/13/" .. icon (categorías)
+    -- y IMAGES_URL .. "/64/" .. icon (ofertas). Sin slash final (el código ya agrega /13//64/).
+    IMAGES_URL = "https://tibiarlglobal.lat/images/store",
 }
 
 GameStore.CoinType = {
