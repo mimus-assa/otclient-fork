@@ -55,7 +55,7 @@ else()
 	message(FATAL_ERROR "Could not find Protobuf Compiler")
 endif()
 
-if(PROTOBUF_FOUND)
+if(protobuf_FOUND OR PROTOBUF_FOUND OR Protobuf_FOUND)
 
 	include_directories(${PROTOBUF_INCLUDE_DIRS})
 
