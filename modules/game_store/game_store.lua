@@ -27,7 +27,7 @@ local currentIndex = 1
 GameStore = {}
 -- == Enums ==--
 GameStore.website = {
-    WEBSITE_GETCOINS = "https://github.com/mehah/otclient",
+    WEBSITE_GETCOINS = "https://tibiarlglobal.lat/shop/coins",
     -- Iconos del store servidos por HTTP. El cliente pide IMAGES_URL .. "/13/" .. icon (categorías)
     -- y IMAGES_URL .. "/64/" .. icon (ofertas). Sin slash final (el código ya agrega /13//64/).
     IMAGES_URL = "https://tibiarlglobal.lat/images/store",
