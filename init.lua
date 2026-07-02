@@ -4,7 +4,9 @@
 -- updater
 Services = {
     --updater = "http://localhost/api/updater.php", --./updater
-    --status = "http://localhost/login.php", --./client_entergame | ./client_topmenu
+    -- panel boosted creature/boss + players online en la pantalla de login:
+    -- SlenderAAC responde type=boostedcreature/cacheinfo/eventschedule en /api/login
+    status = "https://tibiarlglobal.lat/api/login", --./client_entergame | ./client_topmenu
     --websites = "http://localhost/?subtopic=accountmanagement", --./client_entergame "Forgot password and/or email"
     --createAccount = "http://localhost/clientcreateaccount.php", --./client_entergame -- createAccount.lua
     getCoinsUrl = "https://tibiarlglobal.lat/shop/coins", --./game_market | ./client_entergame (botón "Get Coins" en lista de personajes y mercado)
