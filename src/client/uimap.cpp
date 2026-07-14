@@ -58,7 +58,11 @@ void UIMap::draw(const DrawPoolType drawPane) {
         }, [this] {
             m_mapView->registerEvents();
         }, m_mapView->m_posInfo.rect, m_mapView->m_posInfo.srcRect,
-           m_mapView->getCameraPosition().z == g_gameConfig.getMapSeaFloor() ? Color(0xFFA54C27U) : Color::black);
+           // Always black: the upstream ocean-blue surface background (satellite map,
+           // PR #1662) shows through tiles not yet streamed by the server and flashes
+           // as a bright stripe on the leading edge when walking under lag. Black keeps
+           // that gap as unnoticeable as it already is underground.
+           Color::black);
     } else if (drawPane == DrawPoolType::LIGHT) {
         g_drawPool.preDraw(drawPane, [this] {
             m_mapView->m_lightView->clear();
