@@ -1099,6 +1099,11 @@ function processMouseAction(menuPosition, mouseButton, autoWalkPos, lookThing, u
                         -- For pickupable containers like quivers, backpacks, etc., open them instead of quicklooting
                         g_game.open(useThing)
                         return true
+                    elseif table.find({ 3497, 3498, 3499, 3500, 3502, 12902, 28827 }, useThing:getId()) then
+                        -- For depot chests, lockers, inbox, reward/daily chests (28827 brass-shod
+                        -- chest), etc., always open them instead of quicklooting
+                        g_game.open(useThing)
+                        return true
                     elseif g_game.getFeature(GameThingQuickLoot) and modules.game_quickloot then
                         -- For containers in the world (not inside another container), quickloot
                         g_game.sendQuickLoot(1, useThing)
@@ -1255,8 +1260,9 @@ function processMouseAction(menuPosition, mouseButton, autoWalkPos, lookThing, u
                             -- For pickupable containers like quivers, backpacks, etc., open them instead of quicklooting
                             g_game.open(useThing)
                             return true
-                        elseif table.find({ 3497, 3498, 3499, 3500, 3502, 12902 }, useThing:getId()) then
-                            -- For depot chests, lockers, depot boxes, inbox, etc., always open them
+                        elseif table.find({ 3497, 3498, 3499, 3500, 3502, 12902, 28827 }, useThing:getId()) then
+                            -- For depot chests, lockers, depot boxes, inbox, reward/daily chests
+                            -- (28827 brass-shod chest), etc., always open them instead of quicklooting
                             g_game.open(useThing)
                             return true
                         elseif g_game.getFeature(GameThingQuickLoot) and modules.game_quickloot then
