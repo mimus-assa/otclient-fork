@@ -4,6 +4,7 @@ ArchiveSpellLabel < UIWidget
   text-align: left
   text-offset: 5 3
   color: #C0C0C0
+  background-color: alpha
   focusable: true
   phantom: false
 
