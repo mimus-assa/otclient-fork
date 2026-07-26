@@ -536,6 +536,13 @@ function controllerNpcTrader:filterTradeList(searchText)
                 end
             end
         end
+        -- When selling, don't keep a selection that has nothing left to sell:
+        -- advance to the top of the re-sorted list (highest remaining stock) so
+        -- spamming Sell drains each stack and moves on to the next sellable item.
+        if found and self.tradeMode == controllerNpcTrader.SELL and self.selectedItem
+                and self:getSellQuantity(self.selectedItem.ptr) <= 0 then
+            found = false
+        end
         if not found then
             self:selectTradeItem(self.tradeItems[1])
         end
