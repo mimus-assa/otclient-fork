@@ -1105,7 +1105,11 @@ function onLevelChange(localPlayer, value, percent)
     if not localPlayer then
         return
     end
-    percent = percent or localPlayer:getLevelPercent()
+    -- El callback C++ de onLevelChange pasa m_levelPercent CRUDO (centipercent 0-10000 con
+    -- GameLevelPercentU16, protocolo >=1520/15.25), no el 0-100 que espera la UI. getLevelPercent()
+    -- lo normaliza (m_levelPercent/100). Sin esto la barra sale llena y el tooltip da "-5500 percent
+    -- to go". Ignoramos el `percent` recibido y usamos siempre el getter normalizado.
+    percent = localPlayer:getLevelPercent()
     setSkillValue('level', comma_value(value))
     local text = tr('You have %s percent to go', 100 - percent)
     setSkillPercent('level', percent, text)

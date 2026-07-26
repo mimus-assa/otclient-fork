@@ -544,7 +544,12 @@ function checkNumber(self, text)
 end
 
 function onLevelChange(localPlayer, value, percent)
-  XPAnalyser:setupLevel(value, percent)
+  -- Ver skills.lua onLevelChange: el callback C++ pasa el level percent CRUDO (centipercent con
+  -- GameLevelPercentU16, protocolo >=1520). Normalizar con getLevelPercent() o el bar sale lleno.
+  if not localPlayer then
+    return
+  end
+  XPAnalyser:setupLevel(value, localPlayer:getLevelPercent())
 end
 
 function managerDropTracker(itemId, checked)
