@@ -859,7 +859,7 @@ end
 
 -- Create the proficiency window
 function createWindow()
-    WeaponProficiency.window = g_ui.displayUI('proficiency')
+    WeaponProficiency.window = g_ui.displayUI('/game_proficiency/proficiency')
     WeaponProficiency.window:hide()
 
     WeaponProficiency.displayItemPanel = WeaponProficiency.window:recursiveGetChildById("itemPanel")
