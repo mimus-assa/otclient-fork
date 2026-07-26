@@ -121,7 +121,7 @@ function Cyclopedia.loadBestiaryOverview(name, creatures, animusMasteryPoints)
 end
 
 function showBestiary()
-    UI = g_ui.loadUI("bestiary", contentContainer)
+    UI = g_ui.loadUI("/game_cyclopedia/tab/bestiary/bestiary", contentContainer)
     UI:show()
 
     UI.ListBase.CategoryList:setVisible(true)

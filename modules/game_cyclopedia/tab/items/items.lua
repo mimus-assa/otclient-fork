@@ -617,7 +617,7 @@ function Cyclopedia.Items.onChangeCustomPrice(widget)
 end
 
 function showItems()
-    UI = g_ui.loadUI("items", contentContainer)
+    UI = g_ui.loadUI("/game_cyclopedia/tab/items/items", contentContainer)
     UI:show()
     Cyclopedia.Items.VocFilter = false
     Cyclopedia.Items.LevelFilter = false

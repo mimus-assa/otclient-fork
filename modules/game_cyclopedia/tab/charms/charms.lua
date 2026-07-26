@@ -266,7 +266,7 @@ local isModernUI = false
 function showCharms()
     isModernUI = g_game.getClientVersion() >= 1410
     local UIUX = isModernUI and "charms1410" or "charms"
-    UI = g_ui.loadUI(UIUX, contentContainer)
+    UI = g_ui.loadUI("/game_cyclopedia/tab/charms/" .. UIUX, contentContainer)
     UI:show()
     g_game.requestBestiary()
     controllerCyclopedia.ui.CharmsBase:setVisible(true)

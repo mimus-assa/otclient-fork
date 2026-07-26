@@ -141,7 +141,7 @@ local function archiveRebuildList()
 end
 
 function showMagicalArchives()
-    UI = g_ui.loadUI("magicalArchives", contentContainer)
+    UI = g_ui.loadUI("/game_cyclopedia/tab/magicalArchives/magicalArchives", contentContainer)
     UI:show()
     controllerCyclopedia.ui.CharmsBase:setVisible(false)
     controllerCyclopedia.ui.GoldBase:setVisible(false)
