@@ -32,7 +32,7 @@ return function(context)
       return
     end
 
-    self.window = g_ui.displayUI('t_imbui')
+    self.window = g_ui.displayUI('/game_imbuing/new_design/t_imbui')
     self.selectItemOrScroll = self.window:recursiveGetChildById('selectItemOrScroll')
     self.scrollImbue = self.window:recursiveGetChildById('scrollImbue')
     self.selectImbue = self.window:recursiveGetChildById('selectImbue')

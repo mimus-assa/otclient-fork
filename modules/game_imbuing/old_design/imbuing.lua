@@ -56,7 +56,7 @@ local function ensureWindow()
         return
     end
 
-    imbuingWindow = g_ui.displayUI('imbuing')
+    imbuingWindow = g_ui.displayUI('/game_imbuing/old_design/imbuing')
     emptyImbue = imbuingWindow.emptyImbue
     groupsCombo = emptyImbue.groups
     imbueLevelsCombo = emptyImbue.imbuement
