@@ -30,6 +30,7 @@ vc18/
 /bin/
 /data/sounds/*/
 /data/things/*/
+/sounds/*/
 
 # MSTest test Results
 [Tt]est[Rr]esult*/
