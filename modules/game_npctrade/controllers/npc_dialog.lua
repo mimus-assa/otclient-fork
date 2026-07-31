@@ -169,7 +169,10 @@ function onNpcChatWindow(data)
     if type(data) ~= "table" or type(data.npcIds) ~= "table" or #data.npcIds == 0 then
         return
     end
-    local creature = g_map.getCreatureById(data.npcIds[1])
+    -- the server appends NPCs as they greet and builds the action buttons from the
+    -- LAST id (the active conversation); npcIds[1] is the oldest, e.g. a bystander
+    -- NPC that also answered "hi" — display the same NPC the buttons belong to
+    local creature = g_map.getCreatureById(data.npcIds[#data.npcIds])
     if creature then
         controllerNpcTrader:initNpcWindow(creature, data.buttons)
     end
