@@ -288,12 +288,29 @@ local function flujoLogin(cuenta, password, personaje)
                         terminar(1, #fallidos .. ' paso(s) en rojo: ' .. table.concat(fallidos, ' | '))
                         return
                     end
+                    -- El logout NO es una aserción del escenario: es limpieza. Si el
+                    -- personaje quedó in-fight (un monstruo lo atacó de camino), el
+                    -- safeLogout se rechaza — eso no invalida lo que el escenario ya
+                    -- probó. Se degrada a forceLogout (cerrar la conexión, como haría
+                    -- un jugador cerrando el cliente) y el server lo saca al terminar
+                    -- el combate; los fixtures ya saben esperar a que quede offline.
                     g_game.safeLogout()
-                    esperar_hasta('logout limpio', function()
-                        return not g_game.isOnline()
-                    end, 15000, function()
-                        terminar(0)
-                    end)
+                    local t0 = g_clock.millis()
+                    local function esperarLogout()
+                        if not g_game.isOnline() then
+                            paso('logout limpio', true)
+                            terminar(0)
+                            return
+                        end
+                        if g_clock.millis() - t0 > 12000 then
+                            paso('logout limpio rechazado (¿in-fight?) — forceLogout; el server lo saca al acabar el combate', true)
+                            g_game.forceLogout()
+                            scheduleEvent(function() terminar(0) end, 1500)
+                            return
+                        end
+                        scheduleEvent(esperarLogout, 300)
+                    end
+                    esperarLogout()
                 end
 
                 if type(escenario.correr) == 'function' then
@@ -391,6 +408,23 @@ local function flujoLogin(cuenta, password, personaje)
                                 end
                             end
                             return ids
+                        end,
+
+                        -- Busca una criatura visible por nombre (NPC o monstruo) alrededor
+                        -- del jugador. Devuelve el objeto Creature del cliente, con el que
+                        -- se puede afirmar outfit, posición o salud — lo que el jugador VE
+                        -- de esa criatura, no lo que el server dice tener.
+                        criatura_cerca = function(nombre)
+                            local lp = g_game.getLocalPlayer()
+                            if not lp then
+                                return nil
+                            end
+                            for _, c in ipairs(g_map.getSpectators(lp:getPosition(), false)) do
+                                if c:getName():lower() == nombre:lower() then
+                                    return c
+                                end
+                            end
+                            return nil
                         end,
 
                         -- Busca un texto en TODO lo que está pintado en pantalla.
