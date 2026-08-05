@@ -285,8 +285,22 @@ local function flujoLogin(cuenta, password, personaje)
                     local api = {
                         paso = paso,
                         esperar_hasta = esperar_hasta,
-                        -- Punto de entrada real del jugador para hablar.
+                        -- Saludo desde la ventana del juego: canal por defecto,
+                        -- que es lo que teclea el jugador para decir "hi".
                         hablar = function(texto) g_game.talk(texto) end,
+
+                        -- Con la ventana de diálogo ABIERTA, el jugador escribe en la
+                        -- consola de esa ventana y el cliente lo manda por el canal
+                        -- NPCs (game_console.sendMessage con el tab "NPCs"), no por
+                        -- el canal por defecto. Este es ese camino exacto.
+                        hablar_a_npc = function(texto)
+                            local c = modules.game_npctrade and modules.game_npctrade.controllerNpcTrader
+                            if not c or not c.onConsoleTextClicked then
+                                return false, 'la ventana de diálogo NPC no está disponible'
+                            end
+                            c:onConsoleTextClicked(texto)
+                            return true
+                        end,
                         captura = function(nombre)
                             -- Relativa: va al write dir de PHYSFS (ver terminar()).
                             local png = (nombre or 'captura') .. '.png'
@@ -302,6 +316,97 @@ local function flujoLogin(cuenta, password, personaje)
                         end,
                         fallar = function(motivo) terminar(1, motivo) end,
                         aprobar = cerrar,
+
+                        -- ---- primitivas del mundo ----
+                        posicion = function()
+                            local lp = g_game.getLocalPlayer()
+                            return lp and lp:getPosition() or nil
+                        end,
+
+                        -- Camina hasta `destino` por el mismo camino que un click en
+                        -- el mapa: findPath + autoWalk. Devuelve false y el motivo si
+                        -- no hay ruta, en vez de quedarse esperando un timeout ciego.
+                        caminar_a = function(destino)
+                            local lp = g_game.getLocalPlayer()
+                            if not lp then
+                                return false, 'sin localPlayer'
+                            end
+                            local desde = lp:getPosition()
+                            if desde.x == destino.x and desde.y == destino.y and desde.z == destino.z then
+                                return true, 'ya estaba ahí'
+                            end
+                            if desde.z ~= destino.z then
+                                return false, 'el pathfinding del cliente no cruza pisos'
+                            end
+                            local dirs, resultado = g_map.findPath(desde, destino, 127, 0)
+                            -- gamelib/const.lua expone PathFindResults.Ok (= 0)
+                            if resultado ~= PathFindResults.Ok or not dirs or #dirs == 0 then
+                                return false, 'sin ruta (PathFindResult=' .. tostring(resultado) .. ')'
+                            end
+                            g_game.autoWalk(dirs, desde)
+                            return true, #dirs .. ' pasos'
+                        end,
+
+                        -- Usa el objeto de arriba de un tile: lo que hace el jugador
+                        -- al hacer click derecho en una palanca, un cofre o un shrine.
+                        usar_en = function(pos)
+                            local tile = g_map.getTile(pos)
+                            if not tile then
+                                return false, 'no hay tile cargado en ' .. tostring(pos.x) .. ',' .. tostring(pos.y) .. ',' .. tostring(pos.z)
+                            end
+                            local cosa = tile:getTopUseThing()
+                            if not cosa then
+                                return false, 'el tile no tiene nada usable'
+                            end
+                            g_game.use(cosa)
+                            return true, 'usado id=' .. tostring(cosa:getId())
+                        end,
+
+                        -- Ítems visibles en un tile: para afirmar que algo apareció
+                        -- o desapareció del mundo (cofres, recompensas, puertas).
+                        items_en = function(pos)
+                            local tile = g_map.getTile(pos)
+                            if not tile then
+                                return nil
+                            end
+                            local ids = {}
+                            for _, cosa in ipairs(tile:getThings()) do
+                                if cosa.getId then
+                                    table.insert(ids, cosa:getId())
+                                end
+                            end
+                            return ids
+                        end,
+
+                        -- Busca un texto en TODO lo que está pintado en pantalla.
+                        -- Es la primitiva para verificar lo que el server le *dice*
+                        -- al jugador: avisos de login, mensajes de la consola, popups.
+                        -- Leer el widget ya pintado —en vez de escuchar el evento— es
+                        -- lo que hace que funcione con mensajes que llegaron ANTES de
+                        -- que el escenario empezara a correr, como los del login.
+                        -- `patron` es un patrón de Lua; con `plano` se compara literal.
+                        buscar_texto = function(patron, plano)
+                            local encontrado, textoEncontrado = nil, nil
+                            local function recorrer(w)
+                                if encontrado or not w then
+                                    return
+                                end
+                                if w.getText then
+                                    local t = w:getText()
+                                    if t and t ~= '' and string.find(t, patron, 1, plano ~= false) then
+                                        encontrado, textoEncontrado = w, t
+                                        return
+                                    end
+                                end
+                                if w.getChildren then
+                                    for _, hijo in ipairs(w:getChildren()) do
+                                        recorrer(hijo)
+                                    end
+                                end
+                            end
+                            recorrer(g_ui.getRootWidget())
+                            return encontrado, textoEncontrado
+                        end,
                     }
                     local ok, err = pcall(escenario.correr, api)
                     if not ok then
