@@ -1,0 +1,300 @@
+-- Runner de escenarios de QA in-game (etapa 2 del #89).
+--
+-- SOLO vive en la rama qa/bot del fork: este módulo NUNCA se empaqueta en los
+-- ZIPs públicos de /download (docs/superpowers/specs/2026-08-03-qa-bot-design.md,
+-- regla dura: un bot en el cliente público contradice la filosofía del server).
+--
+-- Dormante por diseño: sin la variable de entorno QA_SCENARIO el módulo no hace
+-- absolutamente nada, así que el cliente de esta rama se comporta normal.
+--
+-- Uso (Hito 0 — nacer, loguear, verificar, salir):
+--   QA_SCENARIO=/ruta/escenario.lua \
+--   QA_ACCOUNT=correo QA_PASSWORD=pass QA_CHARACTER="Nombre Exacto" \
+--   [QA_REPORT=/ruta/qa-report.json] ./OTClient.app/Contents/MacOS/OTClient
+--
+-- Las credenciales viajan SOLO por variables de entorno: los escenarios se
+-- versionan en el repo y no deben contener secretos.
+--
+-- Regla anti-mentira: cada paso dispara el mismo punto de entrada del jugador
+-- (EnterGame.doLogin, CharacterList.doLogin), nunca una reimplementación.
+-- Regla anti-flaky: nunca sleep fijo; esperar_hasta(condición, timeout) y un
+-- timeout vencido es FAIL explícito con captura, no un cuelgue.
+
+QaRunner = {}
+
+local reporte = {
+    escenario = nil,
+    inicio_ms = nil,
+    pasos = {},
+    resultado = nil,
+    motivo = nil,
+}
+local rutaReporte = nil
+local escenario = nil
+local terminado = false
+
+local function log(msg)
+    g_logger.info('[qa_runner] ' .. msg)
+end
+
+local escribirReporte -- declarado antes de paso(): se persiste en cada paso
+
+local function paso(nombre, ok, detalle)
+    table.insert(reporte.pasos, {
+        nombre = nombre,
+        ok = ok,
+        detalle = detalle,
+        t_ms = g_clock.millis() - reporte.inicio_ms,
+    })
+    log(string.format('%s %s%s', ok and 'ok  ' or 'FAIL', nombre,
+        detalle and (' — ' .. detalle) or ''))
+    -- Persistir en CADA paso, no solo al final: el cliente puede morir de
+    -- SIGSEGV a mitad de un escenario (pasa de verdad en el teardown del
+    -- logout) y un reporte que solo se escribe al terminar pierde justo la
+    -- evidencia del fallo. El archivo es chico; el costo no importa.
+    reporte.resultado = reporte.resultado or 'INCOMPLETO'
+    escribirReporte()
+end
+
+function escribirReporte()
+    local f = io.open(rutaReporte, 'w')
+    if not f then
+        log('no se pudo escribir el reporte en ' .. rutaReporte)
+        return
+    end
+    f:write(json.encode(reporte, 2))
+    f:write('\n')
+    f:close()
+    log('reporte en ' .. rutaReporte)
+end
+
+-- Un MessageBoxWindow visible en la raíz es un error de UI (login rechazado,
+-- assets faltantes...). Sin esto, cualquier fallo se ve igual: un timeout ciego.
+local function errorEnPantalla()
+    local root = g_ui.getRootWidget()
+    if not root then
+        return nil
+    end
+    for _, hijo in ipairs(root:getChildren()) do
+        if hijo:isVisible() and hijo:getStyleName() == 'MessageBoxWindow' then
+            local titulo = hijo:getChildById('title')
+            local tituloTexto = titulo and titulo:getText() or ''
+            -- Solo los cuadros de ERROR cuentan. El flujo normal también usa
+            -- MessageBoxWindow para avisos ("Connecting", "Please wait"), y
+            -- tratarlos como fallo hacía que el runner abortara el login que
+            -- estaba esperando: falso positivo del propio instrumento.
+            if tituloTexto:lower():find('error', 1, true) then
+                local texto = hijo:getChildById('content')
+                return string.format('%s: %s', tituloTexto,
+                    texto and texto:getText() or '?')
+            end
+        end
+    end
+    return nil
+end
+
+local function terminar(codigo, motivo)
+    if terminado then
+        return
+    end
+    terminado = true
+    reporte.resultado = (codigo == 0) and 'PASS' or 'FAIL'
+    reporte.motivo = motivo
+    if codigo ~= 0 then
+        -- La captura va por PHYSFS (el filesystem virtual del cliente), así que
+        -- SIEMPRE es relativa al write dir; una ruta absoluta del OS falla con
+        -- "not found". El orquestador la recoge de ahí.
+        local png = 'qa-report.png'
+        pcall(function() g_app.doScreenshot(png) end)
+        reporte.captura = png
+    end
+    escribirReporte()
+    -- Salida ORDENADA: g_app.exit() deja que el cliente cierre su ciclo (hilos
+    -- del dispatcher, teardown de la UI). os.exit() desde un evento Lua mata el
+    -- proceso con hilos en vuelo y provoca un SIGSEGV en
+    -- UIWidget::onGeometryChange dentro de executeDeferEvents — un crash del
+    -- propio arnés, no del cliente. El código de salida real lo decide el
+    -- orquestador leyendo `resultado` del reporte, no el exit del proceso.
+    reporte.codigo_deseado = codigo
+    escribirReporte()
+    scheduleEvent(function() g_app.exit() end, 500)
+end
+
+-- El primitivo del que cuelga todo: reevalúa `cond` cada 200 ms hasta que se
+-- cumpla (-> paso ok y sigue) o venza el timeout (-> FAIL explícito y termina).
+local function esperar_hasta(desc, cond, timeoutMs, luego)
+    local t0 = g_clock.millis()
+    local function tick()
+        if terminado then
+            return
+        end
+        local ok, res = pcall(cond)
+        if ok and res then
+            paso(desc, true)
+            luego()
+            return
+        end
+        -- Cortocircuito: si el cliente ya está mostrando un error, no tiene
+        -- sentido agotar el timeout — se falla con el motivo real.
+        local err = errorEnPantalla()
+        if err then
+            paso(desc, false, 'el cliente mostró un error -> ' .. err)
+            terminar(1, err)
+            return
+        end
+        if g_clock.millis() - t0 > timeoutMs then
+            paso(desc, false, 'timeout tras ' .. timeoutMs .. ' ms')
+            terminar(1, desc)
+            return
+        end
+        scheduleEvent(tick, 200)
+    end
+    tick()
+end
+
+local function cargarEscenario(ruta)
+    -- io.open crudo, no loadfile: el framework reescribe loadfile/dofile hacia
+    -- su filesystem virtual (PHYSFS) y truena con rutas absolutas del OS.
+    local f, errAbrir = io.open(ruta, 'r')
+    if not f then
+        return nil, errAbrir
+    end
+    local contenido = f:read('*a')
+    f:close()
+    local fn, err = load(contenido, '@' .. ruta)
+    if not fn then
+        return nil, err
+    end
+    local ok, res = pcall(fn)
+    if not ok then
+        return nil, res
+    end
+    if type(res) ~= 'table' or type(res.name) ~= 'string' then
+        return nil, 'el escenario debe devolver una tabla con al menos { name = "..." }'
+    end
+    return res
+end
+
+-- ---- Hito 0: nacer -> login HTTP -> personaje correcto online -> logout ----
+
+local function flujoLogin(cuenta, password, personaje)
+    -- El reloj del escenario arranca aquí: t_ms medido desde init incluía los
+    -- 40 s de carga de assets y hacía ilegibles los tiempos de cada paso.
+    reporte.inicio_ms = g_clock.millis()
+    local limite = (escenario and escenario.timeout_global_ms) or 120000
+    scheduleEvent(function()
+        if not terminado then
+            paso('timeout global', false, limite .. ' ms de escenario')
+            terminar(1, 'timeout global del escenario')
+        end
+    end, limite)
+
+    esperar_hasta('EnterGame cargado', function()
+        return EnterGame ~= nil and CharacterList ~= nil
+    end, 10000, function()
+        -- El foco del personaje en la lista sale de last-used-character
+        -- (CharacterList.rebuildCharactersList), así que se pre-siembra.
+        g_settings.set('last-used-character', personaje)
+        if escenario.host then
+            EnterGame.setDefaultServer(escenario.host, escenario.port or 443,
+                escenario.protocol or 1525)
+        end
+        -- OJO: NO usar EnterGame.setAccountName/setPassword. Esos setters pasan
+        -- el valor por safeDecrypt() -> g_crypt.decrypt(), porque existen para
+        -- restaurar credenciales GUARDADAS Y CIFRADAS. Con texto plano el pcall
+        -- falla y devuelven '' — el cliente mandaba usuario y password vacíos y
+        -- prod respondía "Email or password is not correct".
+        -- Escribir en los campos es exactamente lo que hace un humano tecleando;
+        -- el punto de entrada del login sigue siendo EnterGame.doLogin().
+        local ventana = g_ui.getRootWidget():recursiveGetChildById('enterGameWindow')
+            or g_ui.getRootWidget():recursiveGetChildById('enterGame')
+        local campoCuenta = ventana and ventana:recursiveGetChildById('accountNameTextEdit')
+        local campoPass = ventana and ventana:recursiveGetChildById('accountPasswordTextEdit')
+        if not (campoCuenta and campoPass) then
+            paso('campos de login encontrados', false,
+                'no se pudo localizar accountNameTextEdit/accountPasswordTextEdit')
+            terminar(1, 'UI de login inesperada')
+            return
+        end
+        campoCuenta:setText(cuenta)
+        campoPass:setText(password)
+        if escenario.httpLogin ~= nil then
+            -- Gotcha documentado en docs/release-client.md: httpLogin = false
+            -- significa HTTPS (contraintuitivo). Prod usa false.
+            EnterGame.setHttpLogin(escenario.httpLogin)
+        end
+        paso('credenciales y servidor seteados', true)
+        EnterGame.doLogin()
+
+        esperar_hasta('lista de personajes visible', function()
+            return CharacterList.isVisible()
+        end, 30000, function()
+            CharacterList.doLogin()
+
+            esperar_hasta('online en el juego', function()
+                return g_game.isOnline()
+            end, 30000, function()
+                local nombre = g_game.getCharacterName()
+                if nombre ~= personaje then
+                    paso('personaje correcto', false,
+                        string.format('esperaba %q, entró %q', personaje, tostring(nombre)))
+                    terminar(1, 'entró con otro personaje')
+                    return
+                end
+                paso('personaje correcto: ' .. nombre, true)
+
+                -- Hito 0 termina aquí: logout limpio y PASS.
+                g_game.safeLogout()
+                esperar_hasta('logout limpio', function()
+                    return not g_game.isOnline()
+                end, 15000, function()
+                    terminar(0)
+                end)
+            end)
+        end)
+    end)
+end
+
+function QaRunner.init()
+    local rutaEscenario = os.getenv('QA_SCENARIO')
+    if not rutaEscenario then
+        return -- dormante: cliente normal
+    end
+
+    local cuenta = os.getenv('QA_ACCOUNT')
+    local password = os.getenv('QA_PASSWORD')
+    local personaje = os.getenv('QA_CHARACTER')
+    rutaReporte = os.getenv('QA_REPORT') or 'qa-report.json'
+
+    reporte.inicio_ms = g_clock.millis()
+
+    local esc, err = cargarEscenario(rutaEscenario)
+    if not esc then
+        reporte.escenario = rutaEscenario
+        paso('cargar escenario', false, tostring(err))
+        terminar(1, 'escenario ilegible')
+        return
+    end
+    escenario = esc
+    reporte.escenario = esc.name
+    log('escenario: ' .. esc.name)
+
+    if not (cuenta and password and personaje) then
+        paso('credenciales por entorno', false,
+            'faltan QA_ACCOUNT / QA_PASSWORD / QA_CHARACTER')
+        terminar(1, 'sin credenciales')
+        return
+    end
+
+    -- Un respiro para que el resto de los módulos termine de inicializar.
+    -- El timeout global se arma DENTRO de flujoLogin, no aquí: el cliente
+    -- bloquea su loop 40-120 s cargando assets al arrancar, y un timer armado
+    -- antes de eso llega vencido y dispara en cuanto el loop reanuda — falló
+    -- justo así, un segundo antes de que llegara la lista de personajes.
+    scheduleEvent(function()
+        flujoLogin(cuenta, password, personaje)
+    end, 1000)
+end
+
+function QaRunner.terminate()
+end

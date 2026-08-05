@@ -1,0 +1,9 @@
+Module
+  name: qa_runner
+  description: Runner de escenarios de QA in-game (rama qa/bot — NUNCA empaquetar en releases publicos)
+  author: tibiarlglobal
+  autoload: true
+  autoload-priority: 9000
+  scripts: [ qa_runner ]
+  @onLoad: QaRunner.init()
+  @onUnload: QaRunner.terminate()
