@@ -273,6 +273,21 @@ local function flujoLogin(cuenta, password, personaje)
                 -- Con el personaje dentro, el escenario decide qué probar.
                 -- Sin `correr` (caso login_smoke) el Hito 0 termina aquí.
                 local function cerrar()
+                    -- Un escenario NO puede aprobar con pasos en rojo. Sin esta guarda,
+                    -- `api.paso(nombre, false)` seguido de `api.aprobar()` daba PASS y el
+                    -- rojo quedaba enterrado entre los pasos: pasó de verdad en el #81,
+                    -- donde una aserción intermedia mal escrita se escondió en un verde.
+                    -- El escenario decide QUÉ afirmar; el arnés decide que un fallo cuenta.
+                    local fallidos = {}
+                    for _, p in ipairs(reporte.pasos) do
+                        if not p.ok then
+                            table.insert(fallidos, p.nombre)
+                        end
+                    end
+                    if #fallidos > 0 then
+                        terminar(1, #fallidos .. ' paso(s) en rojo: ' .. table.concat(fallidos, ' | '))
+                        return
+                    end
                     g_game.safeLogout()
                     esperar_hasta('logout limpio', function()
                         return not g_game.isOnline()
