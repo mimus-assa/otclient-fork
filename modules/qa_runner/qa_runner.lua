@@ -117,7 +117,34 @@ local function terminar(codigo, motivo)
     -- orquestador leyendo `resultado` del reporte, no el exit del proceso.
     reporte.codigo_deseado = codigo
     escribirReporte()
-    scheduleEvent(function() g_app.exit() end, 500)
+
+    -- Salir SIEMPRE con logout, también al fallar. Sin esto, un FAIL cortaba la
+    -- conexión de golpe dejando a los NPCs enfocados en la conversación: la
+    -- corrida siguiente decía `hi` y nadie contestaba (burbuja "..."), y el
+    -- escenario fallaba por una causa heredada. Es la idempotencia que el spec
+    -- exige: un escenario debe poder correr N veces con el mismo resultado.
+    local function salir()
+        scheduleEvent(function() g_app.exit() end, 500)
+    end
+
+    if g_game.isOnline() then
+        pcall(function() g_game.safeLogout() end)
+        local t0 = g_clock.millis()
+        local function esperarDesconexion()
+            if not g_game.isOnline() then
+                log('logout de salida hecho: el mundo queda limpio')
+                salir()
+            elseif g_clock.millis() - t0 > 4000 then
+                log('el logout de salida no confirmó en 4 s; se sale igual')
+                salir()
+            else
+                scheduleEvent(esperarDesconexion, 200)
+            end
+        end
+        esperarDesconexion()
+    else
+        salir()
+    end
 end
 
 -- El primitivo del que cuelga todo: reevalúa `cond` cada 200 ms hasta que se
@@ -243,13 +270,47 @@ local function flujoLogin(cuenta, password, personaje)
                 end
                 paso('personaje correcto: ' .. nombre, true)
 
-                -- Hito 0 termina aquí: logout limpio y PASS.
-                g_game.safeLogout()
-                esperar_hasta('logout limpio', function()
-                    return not g_game.isOnline()
-                end, 15000, function()
-                    terminar(0)
-                end)
+                -- Con el personaje dentro, el escenario decide qué probar.
+                -- Sin `correr` (caso login_smoke) el Hito 0 termina aquí.
+                local function cerrar()
+                    g_game.safeLogout()
+                    esperar_hasta('logout limpio', function()
+                        return not g_game.isOnline()
+                    end, 15000, function()
+                        terminar(0)
+                    end)
+                end
+
+                if type(escenario.correr) == 'function' then
+                    local api = {
+                        paso = paso,
+                        esperar_hasta = esperar_hasta,
+                        -- Punto de entrada real del jugador para hablar.
+                        hablar = function(texto) g_game.talk(texto) end,
+                        captura = function(nombre)
+                            -- Relativa: va al write dir de PHYSFS (ver terminar()).
+                            local png = (nombre or 'captura') .. '.png'
+                            pcall(function() g_app.doScreenshot(png) end)
+                            reporte.capturas = reporte.capturas or {}
+                            table.insert(reporte.capturas, png)
+                            return png
+                        end,
+                        -- Lo que el jugador VE: el texto pintado en un widget.
+                        texto_de = function(raiz, selector)
+                            local w = raiz and raiz.findWidget and raiz:findWidget(selector)
+                            return w and w.getText and w:getText() or nil
+                        end,
+                        fallar = function(motivo) terminar(1, motivo) end,
+                        aprobar = cerrar,
+                    }
+                    local ok, err = pcall(escenario.correr, api)
+                    if not ok then
+                        paso('escenario', false, 'error de Lua: ' .. tostring(err))
+                        terminar(1, 'el escenario lanzó un error')
+                    end
+                else
+                    cerrar()
+                end
             end)
         end)
     end)
