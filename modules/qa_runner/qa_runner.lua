@@ -284,7 +284,14 @@ local function flujoLogin(cuenta, password, personaje)
                                 modules.game_outfit.destroy()
                             end
                             for _, hijo in ipairs(g_ui.getRootWidget():getChildren()) do
-                                if hijo.getText and hijo:getText() == 'For Your Information' then
+                                -- El título del MessageBoxWindow vive en un HIJO
+                                -- ('title'), no en la ventana: getText() de la
+                                -- ventana da '' y el aviso sobrevivía (lo cazó el
+                                -- owner en las fotos del reporte).
+                                local titulo = hijo.getChildById and hijo:getChildById('title')
+                                local texto = (titulo and titulo.getText and titulo:getText())
+                                    or (hijo.getText and hijo:getText())
+                                if texto == 'For Your Information' then
                                     hijo:destroy()
                                 end
                             end
