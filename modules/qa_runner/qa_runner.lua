@@ -526,6 +526,8 @@ function QaRunner.init()
     end
     escenario = esc
     reporte.escenario = esc.name
+    -- La descripción del issue viaja al qa-report.json para el reporte HTML de evidencia.
+    reporte.descripcion = esc.descripcion
     log('escenario: ' .. esc.name)
 
     if not (cuenta and password and personaje) then
