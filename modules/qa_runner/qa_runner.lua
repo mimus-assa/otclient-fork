@@ -168,6 +168,18 @@ local function esperar_hasta(desc, cond, timeoutMs, luego)
             luego()
             return
         end
+        -- Cortocircuito: si el personaje MURIÓ, todo lo que venga después es
+        -- ruido (el server lo manda al templo, así que los pasos siguientes
+        -- fallan por posición y el motivo real queda enterrado). Un escenario
+        -- que cruza zona hostil debe subir la vida con el fixture `vida`: el
+        -- personaje clonado nace con 150 HP y `nivel` no los toca.
+        local lp = g_game.isOnline() and g_game.getLocalPlayer() or nil
+        if lp and lp.getHealth and lp:getHealth() <= 0 then
+            paso(desc, false, 'el personaje murió durante el escenario')
+            terminar(1, 'el personaje murió (¿falta el fixture `vida` para esta zona?)')
+            return
+        end
+
         -- Cortocircuito: si el cliente ya está mostrando un error, no tiene
         -- sentido agotar el timeout — se falla con el motivo real.
         local err = errorEnPantalla()
