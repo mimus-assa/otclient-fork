@@ -135,7 +135,14 @@ local function terminar(codigo, motivo)
                 log('logout de salida hecho: el mundo queda limpio')
                 salir()
             elseif g_clock.millis() - t0 > 4000 then
-                log('el logout de salida no confirmó en 4 s; se sale igual')
+                -- Degradar a forceLogout, igual que el camino de éxito: si el
+                -- safeLogout se rechaza y el cliente sale igual, el personaje
+                -- queda VIVO en memoria del server y la corrida siguiente
+                -- reconecta con ese fantasma ignorando los fixtures de la DB
+                -- (posición, storages...). Es la causa de una tanda entera de
+                -- falsos rojos cazando el #84.
+                log('el logout de salida no confirmó en 4 s; forceLogout para no dejar fantasma')
+                pcall(function() g_game.forceLogout() end)
                 salir()
             else
                 scheduleEvent(esperarDesconexion, 200)
