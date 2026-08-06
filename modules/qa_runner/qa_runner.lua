@@ -270,6 +270,33 @@ local function flujoLogin(cuenta, password, personaje)
                 end
                 paso('personaje correcto: ' .. nombre, true)
 
+                -- Ventanas de login (el outfit del primer login y el aviso "For
+                -- Your Information" del #93): tapan el centro de la pantalla y
+                -- ensucian las capturas de evidencia del reporte HTML. Se cierran
+                -- en cuanto aparezcan durante los primeros ~8 s (llegan async del
+                -- server). El escenario que AFIRMA sobre el aviso declara
+                -- `conservar_popups = true` y aquí se respeta.
+                if not escenario.conservar_popups then
+                    local intentos = 0
+                    local function cerrarPopupsLogin()
+                        pcall(function()
+                            if modules.game_outfit and modules.game_outfit.destroy then
+                                modules.game_outfit.destroy()
+                            end
+                            for _, hijo in ipairs(g_ui.getRootWidget():getChildren()) do
+                                if hijo.getText and hijo:getText() == 'For Your Information' then
+                                    hijo:destroy()
+                                end
+                            end
+                        end)
+                        intentos = intentos + 1
+                        if intentos < 20 then
+                            scheduleEvent(cerrarPopupsLogin, 400)
+                        end
+                    end
+                    cerrarPopupsLogin()
+                end
+
                 -- Con el personaje dentro, el escenario decide qué probar.
                 -- Sin `correr` (caso login_smoke) el Hito 0 termina aquí.
                 local function cerrar()
