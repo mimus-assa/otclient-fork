@@ -98,7 +98,17 @@ local function terminar(codigo, motivo)
         return
     end
     terminado = true
-    reporte.resultado = (codigo == 0) and 'PASS' or 'FAIL'
+    -- Escenarios `evidencia = true` (estándar 2026-08-11): el bot solo ejecuta
+    -- los pasos y FOTOGRAFÍA; el veredicto bien/mal lo da el owner mirando las
+    -- capturas en el reporte HTML, no el arnés. Por eso el resultado feliz es
+    -- EVIDENCIA, nunca PASS: un PASS aquí afirmaría algo que nadie verificó.
+    -- Un fallo del arnés (timeout, paso en rojo, error de Lua) sigue siendo
+    -- FAIL: significa que ni siquiera se pudo recolectar la evidencia.
+    if codigo == 0 and escenario and escenario.evidencia then
+        reporte.resultado = 'EVIDENCIA'
+    else
+        reporte.resultado = (codigo == 0) and 'PASS' or 'FAIL'
+    end
     reporte.motivo = motivo
     if codigo ~= 0 then
         -- La captura va por PHYSFS (el filesystem virtual del cliente), así que
