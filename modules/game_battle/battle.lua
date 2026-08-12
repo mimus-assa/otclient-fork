@@ -2396,6 +2396,17 @@ function onCreatureAppear(creature) -- Update battleButton once a creature appea
 end
 
 function onCreatureDisappear(creature) -- Update battleButton once a creature disappear (remove/dead)
+    -- TibiaRL #51: cuando Canary re-anuncia una criatura conocida como unknown (0x6B con
+    -- removeId=0 — pasa al volverse influenced/fiendish), el cliente crea un objeto NUEVO para
+    -- el mismo id y el onDisappear DIFERIDO del objeto viejo llega después del onAppear del
+    -- nuevo: borraba del battle list a una criatura que sigue en pantalla hasta que se movía.
+    -- Si el mapa aún conoce una criatura con ese id y es OTRO objeto, este disappear es del
+    -- objeto viejo (stale): ignorarlo. (El fix de raíz —reusar el objeto— vive en C++,
+    -- protocolgameparse.cpp getCreature; este guard cubre los ZIPs sin recompilar.)
+    local viva = g_map.getCreatureById(creature:getId())
+    if viva and viva ~= creature then
+        return
+    end
     -- Update all battle list instances (including main instance ID 0)
     for _, instance in pairs(BattleListManager.instances) do
         instance:removeCreature(creature)

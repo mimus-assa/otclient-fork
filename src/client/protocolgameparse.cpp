@@ -4081,6 +4081,15 @@ CreaturePtr ProtocolGame::getCreature(const InputMessagePtr& msg, int type) cons
                 creature = g_map.getCreatureById(id);
             } else {
                 g_map.removeCreatureById(removeId);
+                // TibiaRL #51 (bug upstream de ambos lados): Canary re-anuncia criaturas YA
+                // CONOCIDAS como unknown con removeId=0 (sendUpdateCreature -> 0x6B, p.ej. al
+                // volverse influenced/fiendish). Crear un objeto nuevo para un id conocido deja
+                // al objeto viejo con un onDisappear DIFERIDO que llega despues del onAppear del
+                // nuevo: el battle list (indexado por id) borra la entrada recien agregada hasta
+                // que la criatura se mueve, y si la estabas atacando, cancelAttack() corta el
+                // ataque. Reusar el objeto convierte el 0x6B en actualizacion in-place: onAppear
+                // cancela el disappear pendiente y no hay churn.
+                creature = g_map.getCreatureById(id);
             }
 
             uint8_t creatureType;
